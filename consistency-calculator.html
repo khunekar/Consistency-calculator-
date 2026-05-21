@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DPT Consistency Calculator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap');
+
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --bg:#0a0c0f;
+    --card:#111318;
+    --card2:#161a20;
+    --border:#1e2530;
+    --gold:#f0c040;
+    --gold2:#e0a820;
+    --green:#22c55e;
+    --red:#ef4444;
+    --amber:#f59e0b;
+    --blue:#3b82f6;
+    --text:#e8eaf0;
+    --muted:#6b7280;
+    --accent:#f0c040;
+  }
+
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    padding:16px;
+  }
+
+  .header{
+    text-align:center;
+    padding:20px 0 16px;
+    border-bottom:1px solid var(--border);
+    margin-bottom:20px;
+  }
+
+  .header h1{
+    font-family:'Rajdhani',sans-serif;
+    font-size:26px;
+    font-weight:700;
+    color:var(--gold);
+    letter-spacing:2px;
+    text-transform:uppercase;
+  }
+
+  .header p{
+    font-size:12px;
+    color:var(--muted);
+    margin-top:4px;
+    letter-spacing:1px;
+  }
+
+  .stats-row{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:10px;
+    margin-bottom:20px;
+  }
+
+  .stat-card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:12px;
+    text-align:center;
+  }
+
+  .stat-label{
+    font-size:10px;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:1px;
+    margin-bottom:4px;
+  }
+
+  .stat-value{
+    font-family:'Rajdhani',sans-serif;
+    font-size:22px;
+    font-weight:700;
+  }
+
+  .stat-sub{
+    font-size:10px;
+    color:var(--muted);
+    margin-top:2px;
+  }
+
+  .green{color:var(--green)}
+  .red{color:var(--red)}
+  .amber{color:var(--amber)}
+  .gold{color:var(--gold)}
+
+  .consistency-meter{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:16px;
+    margin-bottom:20px;
+  }
+
+  .meter-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:12px;
+  }
+
+  .meter-title{
+    font-family:'Rajdhani',sans-serif;
+    font-size:14px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    color:var(--muted);
+  }
+
+  .meter-pct{
+    font-family:'Rajdhani',sans-serif;
+    font-size:28px;
+    font-weight:700;
+  }
+
+  .meter-bar{
+    height:8px;
+    background:var(--border);
+    border-radius:4px;
+    overflow:hidden;
+    margin-bottom:8px;
+  }
+
+  .meter-fill{
+    height:100%;
+    border-radius:4px;
+    transition:width 0.5s ease, background 0.5s ease;
+  }
+
+  .meter-labels{
+    display:flex;
+    justify-content:space-between;
+    font-size:10px;
+    color:var(--muted);
+  }
+
+  .status-badge{
+    display:inline-block;
+    padding:4px 12px;
+    border-radius:20px;
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:1px;
+    text-transform:uppercase;
+  }
+
+  .badge-pass{background:rgba(34,197,94,0.15);color:var(--green);border:1px solid rgba(34,197,94,0.3)}
+  .badge-warn{background:rgba(245,158,11,0.15);color:var(--amber);border:1px solid rgba(245,158,11,0.3)}
+  .badge-fail{background:rgba(239,68,68,0.15);color:var(--red);border:1px solid rgba(239,68,68,0.3)}
+
+  .add-section{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:16px;
+    margin-bottom:20px;
+  }
+
+  .section-title{
+    font-family:'Rajdhani',sans-serif;
+    font-size:14px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    color:var(--muted);
+    margin-bottom:14px;
+  }
+
+  .btn-row{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:8px;
+    margin-bottom:14px;
+  }
+
+  .btn-trade{
+    padding:12px 8px;
+    border-radius:10px;
+    border:2px solid transparent;
+    font-family:'Rajdhani',sans-serif;
+    font-size:14px;
+    font-weight:700;
+    cursor:pointer;
+    letter-spacing:1px;
+    transition:all 0.2s;
+    text-transform:uppercase;
+  }
+
+  .btn-tp{background:rgba(34,197,94,0.1);border-color:rgba(34,197,94,0.3);color:var(--green)}
+  .btn-tp:hover,.btn-tp.active{background:rgba(34,197,94,0.25);border-color:var(--green)}
+
+  .btn-sl{background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.3);color:var(--red)}
+  .btn-sl:hover,.btn-sl.active{background:rgba(239,68,68,0.25);border-color:var(--red)}
+
+  .btn-be{background:rgba(245,158,11,0.1);border-color:rgba(245,158,11,0.3);color:var(--amber)}
+  .btn-be:hover,.btn-be.active{background:rgba(245,158,11,0.25);border-color:var(--amber)}
+
+  .input-row{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin-bottom:12px;
+  }
+
+  .input-group{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+
+  .input-label{
+    font-size:11px;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:1px;
+  }
+
+  .input-field{
+    background:var(--card2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:10px 12px;
+    color:var(--text);
+    font-family:'Rajdhani',sans-serif;
+    font-size:18px;
+    font-weight:600;
+    width:100%;
+    outline:none;
+    transition:border 0.2s;
+  }
+
+  .input-field:focus{border-color:var(--gold)}
+
+  .btn-add{
+    width:100%;
+    padding:14px;
+    background:var(--gold);
+    border:none;
+    border-radius:10px;
+    color:#000;
+    font-family:'Rajdhani',sans-serif;
+    font-size:16px;
+    font-weight:700;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    cursor:pointer;
+    transition:all 0.2s;
+  }
+
+  .btn-add:hover{background:var(--gold2)}
+  .btn-add:disabled{background:var(--border);color:var(--muted);cursor:not-allowed}
+
+  .days-list{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    margin-bottom:20px;
+  }
+
+  .day-card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:12px 14px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    animation:fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+
+  .day-num{
+    font-family:'Rajdhani',sans-serif;
+    font-size:11px;
+    color:var(--muted);
+    min-width:36px;
+    text-transform:uppercase;
+  }
+
+  .day-type{
+    font-size:10px;
+    font-weight:600;
+    padding:3px 8px;
+    border-radius:6px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    min-width:52px;
+    text-align:center;
+  }
+
+  .type-tp{background:rgba(34,197,94,0.15);color:var(--green)}
+  .type-sl{background:rgba(239,68,68,0.15);color:var(--red)}
+  .type-be{background:rgba(245,158,11,0.15);color:var(--amber)}
+
+  .day-amount{
+    font-family:'Rajdhani',sans-serif;
+    font-size:18px;
+    font-weight:700;
+    flex:1;
+  }
+
+  .day-running{
+    text-align:right;
+  }
+
+  .day-total{
+    font-size:11px;
+    color:var(--muted);
+  }
+
+  .day-cons{
+    font-family:'Rajdhani',sans-serif;
+    font-size:13px;
+    font-weight:600;
+  }
+
+  .day-delete{
+    background:none;
+    border:none;
+    color:var(--muted);
+    cursor:pointer;
+    font-size:16px;
+    padding:4px;
+    transition:color 0.2s;
+  }
+
+  .day-delete:hover{color:var(--red)}
+
+  .progress-section{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:16px;
+    margin-bottom:20px;
+  }
+
+  .progress-bar-wrap{
+    margin-bottom:12px;
+  }
+
+  .progress-label{
+    display:flex;
+    justify-content:space-between;
+    font-size:11px;
+    color:var(--muted);
+    margin-bottom:6px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+  }
+
+  .progress-bar{
+    height:10px;
+    background:var(--border);
+    border-radius:5px;
+    overflow:hidden;
+  }
+
+  .progress-fill{
+    height:100%;
+    border-radius:5px;
+    background:var(--gold);
+    transition:width 0.5s ease;
+  }
+
+  .mll-fill{
+    background:var(--red);
+  }
+
+  .action-row{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin-bottom:20px;
+  }
+
+  .btn-secondary{
+    padding:12px;
+    border-radius:10px;
+    border:1px solid var(--border);
+    background:var(--card);
+    color:var(--text);
+    font-family:'Rajdhani',sans-serif;
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    cursor:pointer;
+    transition:all 0.2s;
+  }
+
+  .btn-secondary:hover{border-color:var(--gold);color:var(--gold)}
+
+  .btn-reset{
+    border-color:rgba(239,68,68,0.3);
+    color:var(--red);
+  }
+
+  .btn-reset:hover{border-color:var(--red);background:rgba(239,68,68,0.1)}
+
+  .alert-box{
+    border-radius:10px;
+    padding:12px 14px;
+    margin-bottom:16px;
+    font-size:13px;
+    line-height:1.5;
+    display:none;
+  }
+
+  .alert-pass{background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);color:var(--green)}
+  .alert-warn{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:var(--amber)}
+  .alert-danger{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:var(--red)}
+
+  .empty-state{
+    text-align:center;
+    padding:24px;
+    color:var(--muted);
+    font-size:13px;
+  }
+
+  .empty-icon{font-size:32px;margin-bottom:8px}
+
+  .footer{
+    text-align:center;
+    padding:16px 0;
+    font-size:11px;
+    color:var(--muted);
+    letter-spacing:1px;
+    text-transform:uppercase;
+  }
+
+  .selected-type{
+    font-size:12px;
+    text-align:center;
+    padding:8px;
+    border-radius:8px;
+    background:var(--card2);
+    margin-bottom:10px;
+    color:var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>⚡ DPT Consistency Calc</h1>
+  <p>LucidFlex 50K Eval Tracker</p>
+</div>
+
+<div id="alertBox" class="alert-box"></div>
+
+<!-- Stats -->
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-label">Total P&L</div>
+    <div class="stat-value" id="totalPnl">$0</div>
+    <div class="stat-sub">of $3,000 target</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Best Day</div>
+    <div class="stat-value gold" id="bestDay">$0</div>
+    <div class="stat-sub">single day max</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Trading Days</div>
+    <div class="stat-value" id="tradingDays">0</div>
+    <div class="stat-sub">days traded</div>
+  </div>
+</div>
+
+<!-- Consistency Meter -->
+<div class="consistency-meter">
+  <div class="meter-header">
+    <span class="meter-title">Consistency Score</span>
+    <span class="meter-pct" id="consPct">0%</span>
+  </div>
+  <div class="meter-bar">
+    <div class="meter-fill" id="consFill" style="width:0%"></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+    <div class="meter-labels">
+      <span>0%</span>
+      <span style="margin-left:80px">50% limit</span>
+    </div>
+    <span class="status-badge badge-warn" id="statusBadge">No Trades</span>
+  </div>
+</div>
+
+<!-- Progress Bars -->
+<div class="progress-section">
+  <div class="progress-bar-wrap">
+    <div class="progress-label">
+      <span>Profit Target</span>
+      <span id="profitPct">0%</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="profitFill" style="width:0%"></div>
+    </div>
+  </div>
+  <div class="progress-bar-wrap" style="margin-bottom:0">
+    <div class="progress-label">
+      <span>MLL Used</span>
+      <span id="mllPct">0%</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill mll-fill" id="mllFill" style="width:0%"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Trade -->
+<div class="add-section">
+  <div class="section-title">Add Today's Trade</div>
+
+  <div class="btn-row">
+    <button class="btn-trade btn-tp" onclick="selectType('TP')">✅ TP Hit</button>
+    <button class="btn-trade btn-sl" onclick="selectType('SL')">❌ SL Hit</button>
+    <button class="btn-trade btn-be" onclick="selectType('BE')">⚡ Breakeven</button>
+  </div>
+
+  <div class="selected-type" id="selectedTypeLabel">Select trade result above</div>
+
+  <div class="input-row">
+    <div class="input-group">
+      <label class="input-label" id="amtLabel">Amount ($)</label>
+      <input type="number" class="input-field" id="amountInput" placeholder="500" min="0" step="1">
+    </div>
+    <div class="input-group">
+      <label class="input-label">Date</label>
+      <input type="date" class="input-field" id="dateInput">
+    </div>
+  </div>
+
+  <button class="btn-add" id="addBtn" onclick="addTrade()" disabled>+ ADD TRADE</button>
+</div>
+
+<!-- Days List -->
+<div class="days-list" id="daysList">
+  <div class="empty-state">
+    <div class="empty-icon">📊</div>
+    <div>No trades added yet</div>
+    <div style="margin-top:4px;font-size:11px">Add your first trade above</div>
+  </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="action-row">
+  <button class="btn-secondary" onclick="exportData()">📋 Copy Summary</button>
+  <button class="btn-secondary btn-reset" onclick="resetAll()">🗑 Reset All</button>
+</div>
+
+<div class="footer">DPT Trading System — Offline Calculator</div>
+
+<script>
+const PROFIT_TARGET = 3000;
+const MAX_LOSS = 2000;
+const STARTING_BALANCE = 50000;
+const CONSISTENCY_LIMIT = 50;
+
+let trades = JSON.parse(localStorage.getItem('dpt_trades') || '[]');
+let selectedType = null;
+
+// Set today's date
+document.getElementById('dateInput').value = new Date().toISOString().split('T')[0];
+
+function selectType(type) {
+  selectedType = type;
+  document.querySelectorAll('.btn-trade').forEach(b => b.classList.remove('active'));
+
+  const labels = {
+    'TP': {label:'✅ TP Hit — Enter profit amount', amtLabel:'Profit Amount ($)', placeholder:'500', color:'#22c55e'},
+    'SL': {label:'❌ SL Hit — Enter loss amount', amtLabel:'Loss Amount ($)', placeholder:'250', color:'#ef4444'},
+    'BE': {label:'⚡ Breakeven — Enter small profit/loss', amtLabel:'P&L Amount ($)', placeholder:'5', color:'#f59e0b'}
+  };
+
+  const info = labels[type];
+  document.getElementById('selectedTypeLabel').textContent = info.label;
+  document.getElementById('selectedTypeLabel').style.color = info.color;
+  document.getElementById('amtLabel').textContent = info.amtLabel;
+  document.getElementById('amountInput').placeholder = info.placeholder;
+  document.getElementById('addBtn').disabled = false;
+
+  if(type === 'TP') document.querySelector('.btn-tp').classList.add('active');
+  if(type === 'SL') document.querySelector('.btn-sl').classList.add('active');
+  if(type === 'BE') document.querySelector('.btn-be').classList.add('active');
+}
+
+function addTrade() {
+  const amt = parseFloat(document.getElementById('amountInput').value);
+  const date = document.getElementById('dateInput').value;
+
+  if(!selectedType) { alert('Select TP, SL or BE first!'); return; }
+  if(isNaN(amt) || amt < 0) { alert('Enter a valid amount!'); return; }
+  if(!date) { alert('Select a date!'); return; }
+
+  const pnl = selectedType === 'SL' ? -amt : amt;
+
+  trades.push({
+    type: selectedType,
+    amount: amt,
+    pnl: pnl,
+    date: date,
+    id: Date.now()
+  });
+
+  saveTrades();
+  document.getElementById('amountInput').value = '';
+  renderAll();
+}
+
+function deleteTrade(id) {
+  trades = trades.filter(t => t.id !== id);
+  saveTrades();
+  renderAll();
+}
+
+function saveTrades() {
+  localStorage.setItem('dpt_trades', JSON.stringify(trades));
+}
+
+function calcStats() {
+  let totalPnl = 0;
+  let bestDay = 0;
+  let greenDays = 0;
+
+  trades.forEach(t => {
+    totalPnl += t.pnl;
+    if(t.pnl > 0) greenDays++;
+    if(t.pnl > bestDay) bestDay = t.pnl;
+  });
+
+  const consistency = totalPnl > 0 && bestDay > 0 ? (bestDay / totalPnl) * 100 : 0;
+  const mllUsed = Math.max(0, STARTING_BALANCE - (STARTING_BALANCE + totalPnl));
+  const mllPct = (mllUsed / MAX_LOSS) * 100;
+
+  return { totalPnl, bestDay, greenDays, consistency, mllUsed, mllPct, tradingDays: trades.length };
+}
+
+function renderAll() {
+  const stats = calcStats();
+
+  // Update stats
+  const pnlEl = document.getElementById('totalPnl');
+  pnlEl.textContent = '$' + stats.totalPnl.toFixed(2);
+  pnlEl.className = 'stat-value ' + (stats.totalPnl >= 0 ? 'green' : 'red');
+
+  document.getElementById('bestDay').textContent = '$' + stats.bestDay.toFixed(2);
+  document.getElementById('tradingDays').textContent = stats.tradingDays;
+
+  // Consistency meter
+  const cons = stats.consistency;
+  const consEl = document.getElementById('consPct');
+  consEl.textContent = cons.toFixed(1) + '%';
+
+  const fill = document.getElementById('consFill');
+  const fillWidth = Math.min(cons, 100);
+  fill.style.width = fillWidth + '%';
+
+  if(cons <= 50 && stats.totalPnl >= PROFIT_TARGET) {
+    fill.style.background = '#22c55e';
+    consEl.className = 'meter-pct green';
+  } else if(cons <= 50) {
+    fill.style.background = '#22c55e';
+    consEl.className = 'meter-pct green';
+  } else if(cons <= 75) {
+    fill.style.background = '#f59e0b';
+    consEl.className = 'meter-pct amber';
+  } else {
+    fill.style.background = '#ef4444';
+    consEl.className = 'meter-pct red';
+  }
+
+  // Status badge
+  const badge = document.getElementById('statusBadge');
+  if(trades.length === 0) {
+    badge.textContent = 'No Trades';
+    badge.className = 'status-badge badge-warn';
+  } else if(stats.totalPnl >= PROFIT_TARGET && cons <= CONSISTENCY_LIMIT) {
+    badge.textContent = '🎉 EVAL PASSED';
+    badge.className = 'status-badge badge-pass';
+  } else if(cons <= CONSISTENCY_LIMIT && stats.totalPnl > 0) {
+    badge.textContent = '✅ Consistent';
+    badge.className = 'status-badge badge-pass';
+  } else if(cons > CONSISTENCY_LIMIT) {
+    badge.textContent = '⚠️ Fix Needed';
+    badge.className = 'status-badge badge-fail';
+  } else {
+    badge.textContent = '📊 Trading';
+    badge.className = 'status-badge badge-warn';
+  }
+
+  // Progress bars
+  const profitPct = Math.max(0, Math.min(100, (stats.totalPnl / PROFIT_TARGET) * 100));
+  document.getElementById('profitPct').textContent = profitPct.toFixed(1) + '%';
+  document.getElementById('profitFill').style.width = profitPct + '%';
+
+  const mllPct = Math.min(100, stats.mllPct);
+  document.getElementById('mllPct').textContent = mllPct.toFixed(1) + '%';
+  document.getElementById('mllFill').style.width = mllPct + '%';
+
+  // Alert box
+  const alertBox = document.getElementById('alertBox');
+  if(stats.totalPnl >= PROFIT_TARGET && cons <= CONSISTENCY_LIMIT) {
+    alertBox.style.display = 'block';
+    alertBox.className = 'alert-box alert-pass';
+    alertBox.innerHTML = '🎉 <strong>CONGRATULATIONS!</strong> Profit target $3,000 hit + Consistency below 50%. Eval PASSED! Apply for funded account now.';
+  } else if(stats.totalPnl >= PROFIT_TARGET && cons > CONSISTENCY_LIMIT) {
+    alertBox.style.display = 'block';
+    alertBox.className = 'alert-box alert-warn';
+    const needed = (stats.bestDay / 0.499) - stats.totalPnl;
+    alertBox.innerHTML = '⚠️ Profit target hit but consistency is ' + cons.toFixed(1) + '%. Need $' + needed.toFixed(0) + ' more profit to fix. Keep trading $500/day.';
+  } else if(stats.mllPct >= 80) {
+    alertBox.style.display = 'block';
+    alertBox.className = 'alert-box alert-danger';
+    const bufferLeft = MAX_LOSS - stats.mllUsed;
+    alertBox.innerHTML = '🔴 <strong>WARNING!</strong> Only $' + bufferLeft.toFixed(0) + ' buffer left before account blows. Trade carefully!';
+  } else {
+    alertBox.style.display = 'none';
+  }
+
+  // Days list
+  const list = document.getElementById('daysList');
+  if(trades.length === 0) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">📊</div><div>No trades added yet</div><div style="margin-top:4px;font-size:11px">Add your first trade above</div></div>';
+    return;
+  }
+
+  let runningTotal = 0;
+  let runningBest = 0;
+  list.innerHTML = '';
+
+  trades.forEach((t, i) => {
+    runningTotal += t.pnl;
+    if(t.pnl > runningBest) runningBest = t.pnl;
+    const runCons = runningTotal > 0 && runningBest > 0 ? (runningBest / runningTotal * 100) : 0;
+    const consColor = runCons <= 50 ? 'green' : runCons <= 75 ? 'amber' : 'red';
+    const typeClass = t.type === 'TP' ? 'type-tp' : t.type === 'SL' ? 'type-sl' : 'type-be';
+    const amtColor = t.pnl >= 0 ? 'green' : 'red';
+    const amtSign = t.pnl >= 0 ? '+' : '';
+    const dateStr = new Date(t.date + 'T00:00:00').toLocaleDateString('en-IN', {day:'numeric',month:'short'});
+
+    const card = document.createElement('div');
+    card.className = 'day-card';
+    card.innerHTML = `
+      <div class="day-num">${dateStr}</div>
+      <div class="day-type ${typeClass}">${t.type}</div>
+      <div class="day-amount ${amtColor}">${amtSign}$${t.amount.toFixed(0)}</div>
+      <div class="day-running">
+        <div class="day-total">Total: $${runningTotal.toFixed(0)}</div>
+        <div class="day-cons ${consColor}">${runCons > 0 ? runCons.toFixed(1)+'%' : 'N/A'}</div>
+      </div>
+      <button class="day-delete" onclick="deleteTrade(${t.id})">✕</button>
+    `;
+    list.appendChild(card);
+  });
+}
+
+function exportData() {
+  const stats = calcStats();
+  let text = '=== DPT Consistency Report ===\n';
+  text += 'Total P&L: $' + stats.totalPnl.toFixed(2) + '\n';
+  text += 'Best Day: $' + stats.bestDay.toFixed(2) + '\n';
+  text += 'Consistency: ' + stats.consistency.toFixed(1) + '%\n';
+  text += 'Trading Days: ' + stats.tradingDays + '\n';
+  text += 'Profit Target: $' + PROFIT_TARGET + '\n';
+  text += 'Remaining: $' + Math.max(0, PROFIT_TARGET - stats.totalPnl).toFixed(2) + '\n\n';
+  text += '--- Trade Log ---\n';
+  let rt = 0;
+  trades.forEach((t, i) => {
+    rt += t.pnl;
+    const sign = t.pnl >= 0 ? '+' : '';
+    text += `${t.date} | ${t.type} | ${sign}$${t.amount} | Running: $${rt.toFixed(2)}\n`;
+  });
+
+  navigator.clipboard.writeText(text).then(() => {
+    alert('Summary copied to clipboard!');
+  }).catch(() => {
+    prompt('Copy this summary:', text);
+  });
+}
+
+function resetAll() {
+  if(confirm('Reset all trades? This cannot be undone.')) {
+    trades = [];
+    saveTrades();
+    selectedType = null;
+    document.querySelectorAll('.btn-trade').forEach(b => b.classList.remove('active'));
+    document.getElementById('selectedTypeLabel').textContent = 'Select trade result above';
+    document.getElementById('selectedTypeLabel').style.color = '';
+    document.getElementById('addBtn').disabled = true;
+    renderAll();
+  }
+}
+
+// Initial render
+renderAll();
+</script>
+</body>
+</html>
